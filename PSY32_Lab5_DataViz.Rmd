@@ -1,0 +1,779 @@
+---
+title: "PSY 32 - R Tutorial 3: Data Visualization"
+output: html_notebook
+editor_options: 
+  markdown: 
+    wrap: 77
+---
+
+# PSY 32 - R Tutorial 3: Data Visualization
+
+Today, we will explore data visualization techniques in R. Data visualization
+is a critical part of data analysis as well as data communication. **This
+tutorial will go a little faster if you team up with someone else** (but each
+student must still fill out and submit their own worksheet).
+
+If you need a refresher for how to run code, check out the [how to use this
+tutorial] section.
+
+## Clearing environment
+
+First, let's clear our environment of all data frames, variables, and values
+not relevant to our session today.
+
+```{r}
+rm(list=ls())
+```
+
+Additionally, run the following code snippet to suppress warnings in global
+R. (**Note:** Warnings are different from errors. If you get an error, you'll
+have to correct it or your code won't run.)
+
+```{r}
+oldw <- getOption("warn") 
+options(warn = -1) 
+```
+
+## Loading packages
+
+Let's load the packages we need for today:
+
+```{r}
+library(ggplot2)
+library(tidyverse)
+library(rstudioapi)
+
+# ggpubr has functions that allows us to manipulate the plots
+# we generate from ggplot2
+if(!require(ggpubr)){
+  install.packages("ggpubr")
+  library(ggpubr)
+}
+
+if(!require(Hmisc)){
+  install.packages("Hmisc")
+  library(Hmisc)
+}
+```
+
+## Reading data
+
+### Setting working directory
+
+Create a sensible folder somewhere to save all files for this lab. Set the
+directory path:
+
+```{r}
+current_path = rstudioapi::getActiveDocumentContext()$path 
+setwd(dirname(current_path)) # Set path to current folder with R script and data
+```
+
+***Tip***: If `setwd()` does not work, you could also [set your working
+directory
+manually](https://www.sthda.com/english/wiki/running-rstudio-and-setting-up-your-working-directory-easy-r-programming?title=running-rstudio-and-setting-up-your-working-directory-easy-r-programming).
+
+### Import a data set from a CSV file
+
+Ideally you have the `NCHAT` file in the same folder as your current R
+Markdown script.
+
+```{r}
+# Read in NCHAT data
+NCHAT_raw <- read.csv("NCHAT_abbreviated.csv", header = TRUE) 
+NCHAT <- NCHAT_raw 
+```
+
+## Wrangling data
+
+### Replacing data
+
+Recall that our `NCHAT` data set contains some missing values that you must
+replace with `NA` so that a "rating" of, say, `-98` does not get included in
+your data analysis.
+
+So far, you've learned two ways to replace these missing values:
+
+-   Repeating the same line of code for each missing value (Lab 3), and
+
+-   Using the `|` (OR) operator and conditionally compare each value in the
+    data set to one of the six numbers indicating a missing value (Lab 4).
+
+You also wrote some code in the previous lab for a third way to replace data.
+Let's try it today.
+
+**TO DO:** Use the `|`, `<` , and `>` operators to change all missing values
+into `NA`.
+
+***Hint***: If a value lies far outside of the range of acceptable answers in
+the data set, replace it with `NA`.
+
+```{r}
+# Your code here
+
+```
+
+The code above can be adapted to remove outliers in your data set as well
+(e.g., data points lying beyond 3 *SD* of the sample mean) if your analysis
+process requires it. Note, however, that you need a principled and
+theoretically driven way to remove outliers.
+
+**Now, answer question 2 in your lab worksheet.**
+
+### Adding an ID column
+
+**TO DO:** Add an `ID` column to the `NCHAT` data set to give each
+participant a unique, numeric ID number in increasing order. In addition,
+make this `ID` variable the leftmost variable in the data set with the
+function `relocate()` from the `tidyverse` package.
+
+If you've forgotten how to do it, revisit the previous lab. Don't just copy
+and paste at this stage of your learning process though: retrace your steps
+and make sure you understand what you're doing as you reproduce the code.
+
+```{r}
+# Your code here   
+
+```
+
+Let's verify that what you did worked:
+
+```{r}
+glimpse(NCHAT) 
+```
+
+### Renaming variables {data-link="Renaming variables"}
+
+Oftentimes, the variable names in your data set are clunky and hard to
+interpret. You can change your variable names in Excel before importing data
+into R. However, that gets laborious and error-prone if you have a large data
+set with many variables to change names.
+
+An alternative is to use the `rename()` function in the package `tidyverse`.
+
+```{r}
+# First read what rename() does 
+? rename
+```
+
+Let's say you want to change the variable names of `S1` in the `NCHAT` data
+set to `PartnerStatus`. Two ways to write this code with rename.
+
+```{r}
+
+# Option 1: with pipe operator %>%
+NCHAT <- NCHAT %>% 
+          rename(PartnerStatus = S1) # LHS new name, RHS old name
+
+# Option 2: without pipe operator
+NCHAT <- rename(NCHAT,
+                PartnerStatus = S1)
+```
+
+**TO DO:** Use `rename()` to change the variable names of `Q9A`, `Q9B`,
+`Q9C`, and `Q4` in the `NCHAT` data set to `SpousePartner`, `Family`,
+`Friends`, and `LifeSatisfaction`, respectively. You may do with or without
+the `%>%` operator.
+
+```{r}
+# Your code here
+
+```
+
+Click on the NCHAT data set in [Global Environment] to check if the variable
+names are changed.
+
+### Transforming data
+
+**TO DO:** Using `mutate()` from the `tidyverse` package, create the
+following in `NCHAT`:
+
+-   Compute a new variable called `MICRO_sum`, which is the sum of all
+    microaggression items
+-   Compute a new variable called `Depression_sum`, which is the sum of all
+    depression items (*reminder*: check the data set against the codebook to
+    see which variables measure depression)
+-   Create a new indicator variable called `LifeSatisfaction_low` which takes
+    the value of `1` if the rating is lower than the sample median life
+    satisfaction rating and `0` otherwise
+-   Compute a new variable called `COVIDstress_sum`, which is the sum of all
+    COVID-19-related stress items (*reminder:* not all STRESS items are
+    COVID-19-related)
+-   Create a new indicator variable called `COVIDstress_low` which takes `1`
+    if the total COVID-19 stress score of a participant is lower than the
+    mean COVID-19 stress score and `0` otherwise
+
+Exclude `NA` from all transformations. Revisit the previous lab if you forgot
+how to do it. Again, don't just copy and paste: retrace your step and make
+sure you understand what you're doing.
+
+```{r}
+# Your code here
+
+```
+
+### Lengthening NCHAT
+
+**TO DO:** Use the function `pivot_longer()`in the `tidyverse` package to
+lengthen the three types of support that participants receive
+(`SpousePartner`, `Family`, and `Friends`) in the `NCHAT` data set. Name the
+"predictor" variable `Support` and the "outcome" variable `SupportRating`.
+Store the resulting dataframe in a new variable called `NCHAT_long`.
+
+Again, revisit the previous lab if you forgot how to do this.
+
+```{r}
+? pivot_longer  # run this as a reminder for syntax
+```
+
+```{r}
+# Your code here
+
+```
+
+Then go to [Global Environment] and click on `NCHAT_long` to check if you
+lengthened the data.
+
+## Data visualization
+
+By the time you get to data visualization, your data set should already be
+cleaned and wrangled into an appropriate form. Base R has some visualization
+capabilities but the package `ggplot2` is your go-to for all data
+visualization needs.
+
+**In R, you visualize your data in layers.** That's exactly how you can mix
+and match visualization techniques (e.g., jitterplot with boxplot inside) for
+your analytic needs. You'll see that in action below.
+
+We will go through four major types of plots in this tutorial, though there
+are [several more](https://ggplot2.tidyverse.org/) that you can read up on in
+your own time:
+
+-   [Boxplots] (with a more complex case of [Boxplots with two predictors and
+    one outcome])
+
+-   [Histogram]
+
+-   [Jitter Plot]
+
+-   [Scatterplot] (with a more complex case of [Boxplots with two predictors
+    and one outcome])
+
+You will also learn [Plot customization] and [Combining plots].
+
+### A note about visualization and inferential statistics
+
+When choosing a type of plot, think about **the nature of the data** and
+**the type of test you're running**.
+
+If you run an ANOVA or a linear regression, those tests rely on *M* and *SD*,
+so you should show those descriptive statistics in your plots. In this case,
+a boxplot may not be as appropriate as, say, a jitterplot with *M* and *SD,*
+or *SE*, or another dispersion measure around the mean.
+
+If, instead, you run a nonparametric version of the ANOVA that relies on,
+say, rank information, then a boxplot is probably more appropriate than a
+jitterplot with mean and standard error.
+
+### Boxplots
+
+Say you're curious about the distribution of ratings of the different kinds
+of support that participants received. You can generate a **boxplot** for
+this purpose.
+
+Let's start with the first layer of our boxplot.
+
+```{r}
+support_box_1 <-
+  ggplot(data = NCHAT_long, aes(x = Support, y = SupportRating))
+
+support_box_1
+```
+
+**Now, answer question 3 in your lab worksheet.**
+
+`ggplot()` creates a ggplot object which we can specify by filling out the
+parameters within the parentheses. Within the ggplot object `support_box_1`,
+we declared the data set to visualize to be `NCHAT_long`. The function
+`aes()` helps you specify the x- and y-axis of the ggplot object to be
+`Support` and `SupportRating` respectively.
+
+Let's build on the plot and save it to a new variable. **Each new layer is
+added with a `+` sign** to the ggplot object.
+
+```{r}
+support_box_2 <-
+  ggplot(data = NCHAT_long, aes(x = Support, y = SupportRating)) +
+  geom_boxplot(inherit.aes = TRUE, na.rm = TRUE)
+
+support_box_2
+```
+
+`geom_boxplot()` is one of the many functions in the package `ggplot2` and is
+responsible for making the boxplot.
+
+-   Its argument `inherit.aes = TRUE` makes sure that `geom_boxplot()` takes
+    the data as specified in `ggplot` ("inherit" the data) to visualize.
+
+-   `na.rm = TRUE` removes NA from the visualization process.
+
+Now that we have "layers" in the plot, let's see what happens if you re-order
+them:
+
+```{r}
+# When the layers are swapped, running the code will throw an error
+support_box_swap <-
+  geom_boxplot(inherit.aes = TRUE, na.rm = TRUE) +
+  ggplot(data = NCHAT_long, aes(x = Support, y = SupportRating))
+```
+
+**Now, answer question 4 in your lab worksheet.**
+
+### Plot customization
+
+Now let's add some bells and whistles to your boxplot and save the output in
+a new variable, `support_box_3`. *Read the code chunk carefully to see what
+each thing does*.
+
+```{r}
+support_box_3 <-
+  # Notice the argument 'fill' below, within the function aes()
+  # It helps you specify how to color code the boxplots
+  # When we say, for instance, that 'fill = Support'
+  # that specifies that boxplots of different support types should have different colors
+  ggplot(data = NCHAT_long, 
+         aes(x = Support, 
+             y = SupportRating, 
+             fill = Support)
+         ) +
+  geom_boxplot(inherit.aes = TRUE, na.rm = TRUE) + # Specify we want a boxplot
+  ylim(1, 5) + # Set y-axis scale because ratings are between 1 and 5
+  theme(# theme function specifies the plot looks
+    # Change font size of plot title and bold it
+    plot.title = element_text(
+      color = "black",
+      size = 17,
+      face = "bold",
+      hjust = 0.5
+    ),
+    # Change font size of x-axis title and bold it
+    axis.title.x = element_text(size = 15, face = "bold"),
+    # Change font size of y-axis title and bold it
+    axis.title.y = element_text(size = 15, face = "bold"),
+    # Change font size of axis labels on all axes
+    axis.text = element_text(size = 13),
+    # Remove legend because it's redundant with x-axis
+    legend.position = "none"
+  ) +
+  # Use function labs() to rewrite y-axis title to remove space and add plot title
+  labs(y = "Support Rating", title = "Support Ratings by Type")
+
+support_box_3
+```
+
+**Now, answer question 5 in your lab worksheet.**
+
+In `NCHAT_long`, your Support variable already has nicely labeled levels
+(`SpousePartner`, `Family`, and `Friends`) because you renamed them in the
+[Renaming variables] section. Still, there are times when you have to change
+the category labels on your axes for better readability (e.g., because the
+variable names are truncated and not decipherable to another reader).
+
+```{r}
+# Let's say, for the sake of our example, that you want to change the # labels of type of support back to Q9A, Q9B, and Q9C for the plot
+
+# First make a list of three labels--these will become the category
+# labels for the x-axis later
+support_labels <- c("Q9A", "Q9B", "Q9C")
+
+support_box_4 <-
+  # Color the boxplots by support type with the fill parameter
+  ggplot(data = NCHAT_long, 
+         aes(x = Support, 
+             y = SupportRating, 
+             fill = Support)
+         ) +
+  geom_boxplot(inherit.aes = TRUE) +
+  ylim(1, 5) + # Set scale on y-axis
+  theme(
+    # Change font size of plot title and bold it
+    plot.title = element_text(
+      color = "black",
+      size = 17,
+      face = "bold",
+      hjust = 0.5
+    ),
+    # Change font size of x-axis title and bold it
+    axis.title.x = element_text(size = 15, face = "bold"),
+    # Change font size of y-axis title and bold it
+    axis.title.y = element_text(size = 15, face = "bold"),
+    # Change font size of labels on all axes
+    axis.text = element_text(size = 13),
+    # Remove legend because it's redundant with x-axis
+    legend.position = "none"
+  ) +
+  # If your x-axis plots a categorical variable (here it does)
+  # the function scale_x_discrete lets you change the category labels
+  scale_x_discrete(labels = support_labels) +
+  # Rewrite y axis title to remove space; add plot title
+  labs(y = "Support Rating", title = "Support Ratings by Type in Old Names")
+
+support_box_4
+```
+
+### Boxplots with two predictors and one outcome
+
+`support_box_3` shows how you can plot one outcome (`SupportRating`) against
+one predictor (`Support`) in a single boxplot. What if you have two
+predictors and one outcome? Another way to phrase this question: what if you
+have more subgroups within each type of support to visualize?
+
+**TO DO:** The code chunk below is identical to that of `support_box_3` but
+instead plots `support_box_5`. Make the following changes:
+
+-   Within `aes(x = Support, …)`, change `fill = Support` to
+    `fill = COVIDstress_low`.
+
+-   Change the ***plot title*** within `labs(y = "Support Rating",…)` to
+    "Support Ratings Split by COVID Stress Status"
+
+Then run the whole code chunk.
+
+```{r}
+support_box_5 <-
+  # TO DO: Change 'fill = Support' to 'fill = COVIDstress_low'
+  ggplot(data = NCHAT_long, 
+         aes(x = Support, 
+             y = SupportRating, 
+             fill = Support)
+         ) +
+  geom_boxplot(inherit.aes = TRUE, na.rm = TRUE) + # Specify boxplot
+  ylim(1, 5) + # Set y-axis scale because ratings are between 1 and 5
+  # theme function specifies the plot looks
+  theme(
+    # Change font size of plot title and bold it
+    plot.title = element_text(
+      color = "black",
+      size = 15,
+      face = "bold",
+      hjust = 0.5
+    ),
+    # Change font size of x-axis title and bold it
+    axis.title.x = element_text(size = 13, face = "bold"),
+    # Change font size of y-axis title and bold it
+    axis.title.y = element_text(size = 13, face = "bold"),
+    # Change font size of axis labels on all axes
+    axis.text = element_text(size = 11),
+    # Remove legend because it's redundant with x-axis
+    legend.position = "none"
+  ) +
+  # Use function labs() to rewrite y axis title to remove space and add plot title
+  # TO DO: change plot title
+  labs(y = "Support Rating", title = "Support Ratings by Type")
+
+support_box_5
+```
+
+If the plot is cut off, open the plot in a new window (leftmost button, top
+right corner of plot window).
+
+**Now, answer question 6 in your lab worksheet.**
+
+Beyond just grouping from within the `aes()` function (using
+`fill = COVIDstress_low`) like what you did for `support_box_5`, you could
+also plot each level of COVID stress status in a distinct plot and then use
+the function `facet_wrap()` in the `ggplot2` package like so:
+
+```{r}
+support_box_6 <-
+  ggplot(data = NCHAT_long, 
+         aes(x = Support, 
+             y = SupportRating,
+             fill = COVIDstress_low)) + 
+  # Plot box plot
+  geom_boxplot(inherit.aes = TRUE, na.rm = TRUE) +
+  # facet_wrap() creats two plots, one for each category in the
+  # COVIDstress_low variable
+  facet_wrap(~COVIDstress_low) + 
+  # Set scale on y-axis
+  ylim(1, 5) +
+  theme(
+      plot.title = element_text(
+        color = "black",
+        size = 17,
+        face = "bold",
+        hjust = 0.5
+      ),
+    axis.title.x = element_text(size = 12, face = "bold"),
+    axis.title.y = element_text(size = 12, face = "bold"),
+    axis.text = element_text(size = 10)
+  ) +
+  # Change legend title
+  guides(fill = guide_legend(title = "COVID stress status")) + 
+  labs(y = "Support Rating", title = "Support Ratings Split by COVID-19 stress Status")
+
+support_box_6
+```
+
+### Histogram
+
+If you simply want to visualize the distribution of a variable, like the
+distribution of total depression score, a histogram will do. The function is
+`geom_histogram()`, which you add to the `ggplot` in the same way you did
+with `geom_boxplot()` above.
+
+```{r}
+? geom_histogram
+```
+
+**TO DO:** Plot the distribution of total depression score (`Depression_sum`)
+as a histogram. Think carefully about whether you want to use `NCHAT` or
+`NCHAT_long`. Store the plot in a variable called `depress_hist` and show it.
+If you need help, you may read up `geom_histogram()` R documentation or look
+online.
+
+```{r}
+# Your code here 
+```
+
+### Jitter Plot
+
+A box plot tells you quite a bit about the central tendency and dispersion of
+the data. You can show even more of the data by plotting the individual data
+points alongside the central tendency and dispersion.
+
+To this end, let's make a **jitter plot** in which each individual data point
+is represented.
+
+```{r}
+? geom_jitter # to get a sense of what geom_jitter does
+```
+
+Say we plot the distribution of total depression score (`Depression_sum`) as
+a function of COVID stress status (`COVIDstress_low`).
+
+```{r}
+depress_jitter_1 <-
+  ggplot(data = NCHAT,
+         aes(x = COVIDstress_low, 
+             y = Depression_sum, 
+             color = COVIDstress_low)) +
+  geom_jitter(inherit.aes = TRUE)
+
+depress_jitter_1
+```
+
+That created the x and y-axes and put up all the data points.
+
+**Note**: we used `color = COVIDstress_low`, not `fill = COVIDstress_low`,
+because we're potting individual *points*. The `fill` parameter applies when
+something has to be filled in (e.g., a boxplot).
+
+Now, let's calculate some descriptive statistics (*M*, *SD*) and visualize
+them on the plot. To do that, add a new layer to `depress_jitter` with the
+function `stat_summary()`.
+
+```{r}
+? stat_summary # get a sense of what stat_summary does
+
+depress_jitter_2 <-
+  ggplot(data = NCHAT,
+         aes(x = COVIDstress_low, 
+             y = Depression_sum, 
+             color = COVIDstress_low)) +
+  geom_jitter(inherit.aes = TRUE) +
+  # Within stat_summary(), you specify the calculation you want done 
+  # on the data with the argument 'fun'
+  # In this case, we want to plot the mean Depression sum score
+  stat_summary(fun = "mean", color = "black")
+
+depress_jitter_2
+```
+
+Now, let's add something to our jitterplot:
+
+```{r}
+depress_jitter_3 <-
+  ggplot(data = NCHAT,
+         aes(x = COVIDstress_low, 
+             y = Depression_sum, 
+             color = COVIDstress_low)
+         ) +
+  geom_jitter(inherit.aes = TRUE) +
+  stat_summary(fun = "mean", color = "black") +
+  # this is the new layer being added
+  stat_summary(
+    fun.data = "mean_cl_boot",
+    geom = "errorbar",
+    width = .05,
+    color = "black"
+  )
+
+depress_jitter_3
+```
+
+Expand on the plot to see all the details (you may need to wait a little for
+the plot to render properly).
+
+**Answer question 7 in your Lab worksheet.**
+
+**TO DO:** Copy the code chunk above and change it so that it:
+
+-   Has *SE* for error bars (look up `? stat_summary` to see what argument to
+    use)
+-   Has a plot title
+-   No longer has the redundant legend
+
+Check code in [Plot customization] for notes on how to customize your plot.
+Save the output to `depress_jitter_4`.
+
+```{r}
+# Your code here 
+```
+
+**Now, answer question 8 in your Lab worksheet.**
+
+### Scatterplot
+
+This type of plot is helps you visualize the relationship between two
+continuous variables. Say you're curious about how total microaggression
+score varies with total depression score. We will use `geom_point()` to plot
+the data points and `geom_smooth()` to plot a regression line for the data
+points:
+
+```{r}
+? geom_point()
+? geom_smooth()
+```
+
+```{r}
+depress_micro_scatter_1 <-
+  ggplot(data = NCHAT, aes(x = MICRO_sum, y = Depression_sum)) +
+  # Use hollow circles
+  geom_point(shape = 1) +
+  # Add linear regression line and 95% confidence region
+  geom_smooth(method = lm, se = TRUE)
+
+depress_micro_scatter_1
+```
+
+The 95% confidence region is small; expand the graph to see clearly. You can
+customize this plot just like any other `ggplot` plots: refer to [Plot
+customization] and [Combining plots] for those notes.
+
+### Scatterplot with two predictors and one outcome
+
+If you want a scatterplot that depicts the relationship between
+microaggression sum score and depression sum score but *split by life
+satisfaction status (high vs. low)*, you can also use the `fill` and `color`
+parameters within the `aes()` function.
+
+**TO DO:** Borrow the code from `depress_micro_scatter_1` and change it so
+you have the above i.e., a scatterplot depicting the relationship between
+microagression sum score and depression sum score but split by life
+satisfaction status (high vs. low). Save your resulting plot to
+`depress_micro_scatter_2`.
+
+```{r}
+# Your code here
+
+```
+
+**TO DO:** Generate a scatterplot to depict the relationship between **total
+microaggression score** on the x-axis and **total COVID stress** **score** on
+the y-axis. Store this plot in `micro_covid_scatter`. A few more
+specifications:
+
+-   Use filled-in squares ([check which number that shape
+    is](https://r-graphics.org/recipe-scatter-shapes))
+-   Include a linear regression line
+-   Include the 95% confidence region of the regression line
+
+```{r}
+# Your code here 
+
+```
+
+### Combining plots {data-link="Combining plots"}
+
+We have a few individual plots above, but copying plots individually is a
+chore if you have many. It also helps to read the plots about the same data
+set when they sit together. That's where function `ggarrange()` from package
+`ggpubr` (which you installed and called earlier) comes in.
+
+```{r}
+support_combo_box <-      
+  ggarrange(          
+    support_box_5,          
+    depress_micro_scatter_2,          
+    ncol = 1,          
+    nrow = 2,          
+    common.legend = TRUE        
+    )  
+
+support_combo_box
+```
+
+Remember that all code chunks here can be borrowed for your future analytic
+needs, and the text and links in here are all useful content if you want to
+dive deeper into quantitative analysis.
+
+Now run the next code chunk to stop suppressing warnings.
+
+```{r}
+options(warn = oldw) # stop suppressing warnings in Global R
+```
+
+Now *Ctrl/Cmd + S* to save your tutorial file (and save periodically as you
+go through the tutorial too), then go back to your Lab worksheet and start
+the next thing.
+
+## How to use this tutorial
+
+This is an R Notebook, a special format of R source code that allows mixing
+of text, R code, and saved output. For the best viewing experience, make to
+select "Visual" editing mode for this notebook instead of "Source" (see the
+left of the editing menu).
+
+When you execute code here, the output appear beneath the chunk of code. Try
+executing the following chunk by clicking the *Run* button (green arrow)
+within the chunk or by placing your cursor inside it and pressing
+*Ctrl/Cmd+Shift+Enter*. Try it below:
+
+```{r}
+plot(cars)
+```
+
+## Reference: R Studio's components
+
+#### Source Editor
+
+The source editor is typically the top left panel, which contains a text
+editor. This is where you can view the content of a R source code file or a R
+notebook file (like this tutorial).
+
+If the source editor is missing, it might be because you have not opened any
+source file. Go to the top left menu, select "File" \> "Open File..." to open
+existing source file, or "File" \> "New File" to create a new coding project.
+
+#### Console {data-link="Console"}
+
+The console typically is located at the bottom left panel, in the tab named
+"Console". The console is where R code can be typed and executed immediately.
+
+#### Global Environment {data-link="Global Environment"}
+
+Global Environment is located in the "Environment" tab on the top right
+panel. This contains all variables in the session and their values.
+
+#### Help
+
+Help is located in the "Help" tab on the bottom right panel. This is popped
+up whenever we type `? function_name` for a function, with description, usage
+and argument documentation for that function. See [A Self-Help Guide To
+Functions].
+
+#### Files
+
+This is a tab on the bottom right panel. This shows all files in the current
+folder, and assists in opening other files and navigating the directory
+structure.
